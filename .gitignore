@@ -224,3 +224,6 @@ __marimo__/
 
 # Downloaded data: recreated by scripts, never committed
 data/
+
+# Personal knowledge log: for local reference only, never committed
+docs/knowledge.md
