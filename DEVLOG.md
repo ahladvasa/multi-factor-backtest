@@ -37,3 +37,7 @@
   delisted by the time we query live data (today: Dec 2026). Documented
   as a known limitation — price coverage, and therefore factor coverage,
   is weaker in the early part of the backtest window.
+- Pulled SPY (benchmark) and the Ken French monthly risk-free rate
+  (F-F_Research_Data_Factors, RF column) with no issues. 217 months of
+  RF data, 2008-01 through current. Day 2 complete: membership, prices,
+  SPY, and risk-free rate are all cached in data/processed/.
