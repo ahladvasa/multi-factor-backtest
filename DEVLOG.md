@@ -21,3 +21,19 @@
   real limitation of the free dataset (undercounting early constituents),
   not a parsing bug — verified the raw strings are well-formed. Will note
   in the final report's limitations section.
+- Downloaded daily adjusted prices (yfinance, 2008-01-01 to 2026-01-01) for
+  all 762 unique tickers in the membership file. 184 of 762 tickers (75.9%
+  coverage) returned zero price data, even after a slower single-threaded
+  retry and single-ticker/period="max" checks to rule out a download bug.
+  These are mostly well-known but now-defunct tickers (e.g. BK, EA, AVB,
+  EQR, MMC, HES) — consistent with real corporate actions (mergers,
+  acquisitions, delistings) that current Yahoo Finance no longer resolves
+  under their historical ticker, not a code or environment issue.
+- Quantified impact on the actual dataset: 14,551 of 92,490 membership
+  rows (15.7%) have no matching price data. The gap is strongly
+  concentrated in early years and shrinks steadily over time: 26.6% of
+  2010 member-months affected, declining to 3.4% by 2025. This matches
+  the expectation that older tickers have had more time to be acquired/
+  delisted by the time we query live data (today: Dec 2026). Documented
+  as a known limitation — price coverage, and therefore factor coverage,
+  is weaker in the early part of the backtest window.
