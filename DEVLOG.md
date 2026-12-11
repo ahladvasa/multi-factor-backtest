@@ -41,3 +41,41 @@
   (F-F_Research_Data_Factors, RF column) with no issues. 217 months of
   RF data, 2008-01 through current. Day 2 complete: membership, prices,
   SPY, and risk-free rate are all cached in data/processed/.
+
+## Day 3 — [12/04/2026]
+
+- Mapped our 762 membership tickers to SEC CIK numbers via SEC's
+  company_tickers.json. Only 577 of 762 (75.7%) matched. The 185 misses
+  are almost all companies acquired, merged, or delisted since being in
+  the index (e.g. ABMD, ALXN, ATVI, BBBY) — SEC's ticker file only
+  reflects current mappings, same root cause as the Day 2 price-download
+  gaps, not a bug. Per the plan's own guidance for this day, kept the
+  577 matched tickers and moved forward rather than chasing down every
+  historical ticker's former CIK; noting this as a known coverage gap
+  for the final report.
+- Pulled point-in-time fundamentals from SEC EDGAR's companyfacts API for
+  all 577 mapped CIKs (0 download failures), joined to month-ends via
+  merge_asof(direction="backward") keyed on each filing's `filed` date
+  (not period end) — this is what keeps it point-in-time.
+- Bug found and fixed: when two filings share the same `filed` date (a
+  10-Q and an unrelated 10-K/A amendment filed the same day), the join
+  could pick the stale amendment instead of the fresh quarter's figure.
+  Fixed by preferring the filing covering the more recent period on ties.
+  Verified on AAPL (Jan 2010 revenue corrected from $42.9B to the real
+  $15.7B Q1 figure).
+- Revenue tag changed names over time (SalesRevenueNet pre-2018 ->
+  Revenues -> RevenueFromContractWithCustomerExcludingAssessedTax
+  post-ASC606); built a 3-tag fallback chain to cover the full history.
+- Final coverage across the 9 required metrics (577 tickers x 192
+  months): Assets/OperatingCashFlow ~90%, NetIncomeLoss/SharesOutstanding/
+  StockholdersEquity ~86-87%, Liabilities 88.6% (derived via
+  Assets - StockholdersEquity where the tag itself was missing, up from
+  62.8%), Revenues 82.3%, OperatingIncomeLoss 72.8%, GrossProfit 62.1%
+  (derived via Revenues - CostOfRevenue where missing, up from 44.1%).
+  Verified the remaining gaps are mostly genuine "company wasn't a public
+  filer yet" cases (late IPOs/spinoffs like ABNB in 2020, ANET in 2014,
+  ABBV in 2013) rather than tag-matching bugs - correct point-in-time
+  behavior, not a data quality issue. Noting GrossProfit/OperatingIncomeLoss
+  as the weakest-covered metrics for the final report's limitations section.
+- Day 3 done: fundamentals_pit.parquet saved (110,784 rows = 577 tickers
+  x 192 month-ends).
