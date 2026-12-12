@@ -79,3 +79,46 @@
   as the weakest-covered metrics for the final report's limitations section.
 - Day 3 done: fundamentals_pit.parquet saved (110,784 rows = 577 tickers
   x 192 month-ends).
+
+## Day 4 — [12/12/2026]
+
+- Found and fixed a significant bug in market cap calculation (needed
+  for the Value factor): naively multiplying SharesOutstanding (from SEC,
+  never split-adjusted) by our existing adjusted close prices (from
+  yfinance, retroactively split-adjusted for all future splits) massively
+  understated market cap for any company that split its stock during
+  2010-2025. AAPL at end of 2010 came out to $8.8B instead of the real
+  ~$300B (a ~28x understatement, exactly AAPL's cumulative 7:1 + 4:1
+  split factor from its 2014 and 2020 splits).
+- First fix attempt (re-downloading prices with auto_adjust=False)
+  didn't work: Yahoo's "Close" price is split-adjusted at the source
+  regardless of that flag — only dividend adjustment is optional.
+- Correct fix: pulled each ticker's actual split history via yfinance
+  and split-adjusted the SEC shares-outstanding figure to match the
+  price's scale (multiply shares by the product of every split ratio
+  still "in the future" relative to each date). Market cap is invariant
+  to this as long as both sides are adjusted consistently. AAPL now
+  shows ~$247.6B at end of 2010, correct order of magnitude.
+- GICS sectors pulled from Wikipedia's current constituents table (still
+  intact, unlike the historical changes table from Day 2) for
+  sector-neutralizing factors. Only covers the 503 current constituents,
+  same "current data only" limitation as before — older/delisted
+  tickers won't have a sector.
+- Built Value (book-to-market + earnings yield), Quality (gross
+  profit/assets, ROE, -accruals, -leverage), Momentum (12-1 month),
+  Low-Vol (-252-day daily return std), and an equal-weighted Composite,
+  each winsorized at 1%/99%, z-scored, and sector-neutralized monthly.
+  Moved the validated logic into src/factorlab/factors.py as a
+  standalone module (`python src/factorlab/factors.py` regenerates
+  factor_scores.parquet).
+- Fixed a pandas 3.x incompatibility (`.stack(dropna=False)` removed)
+  and a bug where fundamentals-only matrices (577 tickers) silently
+  narrowed the full 762-ticker universe during merges — fixed by
+  explicitly reindexing every fundamentals matrix onto the full ticker
+  list before combining with price-based factors. Final
+  factor_scores.parquet: (146304, 7) = 762 tickers x 192 months, with
+  NaN only where a specific metric is genuinely missing for that
+  ticker/date (e.g. no SEC fundamentals, or no price data at all).
+- Wrote a look-ahead-bias test (tests/test_no_lookahead.py): perturbs
+  all price/fundamentals data after a cutoff date and confirms no score
+  on or before that date changes. Both tests pass. Day 4 complete.
