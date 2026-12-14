@@ -227,3 +227,6 @@ data/
 
 # Personal knowledge log: for local reference only, never committed
 docs/knowledge.md
+
+# Personal copy of the project plan: for local reference only, never committed
+docs/project_plan.md

@@ -122,3 +122,29 @@
 - Wrote a look-ahead-bias test (tests/test_no_lookahead.py): perturbs
   all price/fundamentals data after a cutoff date and confirms no score
   on or before that date changes. Both tests pass. Day 4 complete.
+
+## Day 5 — [12/14/2026]
+
+- Computed monthly information coefficients (Spearman correlation,
+  score vs next month's return) for all four factors and the
+  composite. Results are weak across the board: Value -0.009 (t=-1.11),
+  Momentum +0.010 (t=0.88), Quality +0.002 (t=0.29), Low-Vol -0.021
+  (t=-1.84), Composite -0.003 (t=-0.33). None clear conventional
+  significance (|t| > 1.96).
+- IC decay (1/3/6/12 months) shows consistent, monotonic sign patterns
+  rather than noise: Value and Low-Vol get more negative with horizon,
+  Momentum strengthens with horizon. This is a real finding, not a
+  construction bug — Value's negative sign matches its well-known weak
+  2010-2020 decade, and Low-Vol's negative raw-return IC is consistent
+  with the anomaly being a risk-adjusted (Sharpe), not raw-return,
+  story.
+- Factor correlation matrix: Value and Momentum are negatively
+  correlated (-0.12), a known diversification benefit; the other pairs
+  are close to independent (|corr| < 0.13 for all). The naive
+  equal-weighted composite's near-zero IC comes from Momentum's weak
+  positive signal partially canceling against Value's and Low-Vol's
+  negative ones, not from an implementation error.
+- Honest takeaway carried into the backtest: none of the four factors,
+  nor the composite, show a statistically significant monthly IC in
+  this sample. This will be reported as a genuine finding rather than
+  tuned away. Day 5 complete.
