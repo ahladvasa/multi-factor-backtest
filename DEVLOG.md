@@ -148,3 +148,26 @@
   nor the composite, show a statistically significant monthly IC in
   this sample. This will be reported as a genuine finding rather than
   tuned away. Day 5 complete.
+
+## Day 6 — [12/14/2026]
+
+- Built the portfolio/backtest engine: monthly quintile ranking
+  (restricted to actual S&P 500 membership, not the full ever-member
+  universe), equal- and cap-weighted schemes, long-only top-quintile
+  and long-short Q5-Q1 construction. Weights are shifted forward one
+  period inside run_backtest before being applied to returns, so a
+  month's score only ever affects the NEXT month's realized return.
+- Turnover (0.5 x sum|new weight - drifted old weight|) and cost
+  (turnover x 2 x cost-per-trade) verified by hand on a toy 3-stock
+  dataset (results matched a manual calculation to 6 decimal places),
+  and locked in as a permanent pytest test
+  (tests/test_backtest_engine.py) so the engine can't silently regress.
+- Ran all 20 strategies (5 signals: value/momentum/quality/low_vol/
+  composite x 2 weightings x 2 portfolio types) at 10bps one-way cost.
+  Composite/equal/long-only: mean monthly gross return 1.02%, net
+  0.97%, mean monthly turnover 25.7%. The gross-net gap (0.051%)
+  reconciles exactly with turnover x 2 x 10bps, confirming the cost
+  formula is wired correctly on real data, not just the toy example.
+  Full results saved to backtest_results.parquet (3840 rows = 192
+  months x 20 strategies). Day 6 complete; full performance analytics
+  (Sharpe, drawdown, benchmark comparison) come on Day 7.

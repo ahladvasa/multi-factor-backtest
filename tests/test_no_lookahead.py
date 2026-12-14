@@ -70,7 +70,7 @@ def test_factor_scores_unaffected_by_future_data(monkeypatch):
     membership, prices, fundamentals_pit, sector_map = _build_synthetic_inputs()
     cutoff = pd.Timestamp("2011-06-30")
 
-    scores_before = compute_factor_scores(membership, prices, fundamentals_pit, sector_map)
+    scores_before, _ = compute_factor_scores(membership, prices, fundamentals_pit, sector_map)
 
     perturbed_prices = prices.copy()
     perturbed_prices.loc[perturbed_prices.index > cutoff, :] = 999999.0
@@ -80,7 +80,7 @@ def test_factor_scores_unaffected_by_future_data(monkeypatch):
     numeric_cols = perturbed_fundamentals.columns.difference(["date", "ticker"])
     perturbed_fundamentals.loc[future_rows, numeric_cols] = 999999.0
 
-    scores_after = compute_factor_scores(membership, perturbed_prices, perturbed_fundamentals, sector_map)
+    scores_after, _ = compute_factor_scores(membership, perturbed_prices, perturbed_fundamentals, sector_map)
 
     before = (scores_before[scores_before["date"] <= cutoff]
               .sort_values(["date", "ticker"]).reset_index(drop=True))

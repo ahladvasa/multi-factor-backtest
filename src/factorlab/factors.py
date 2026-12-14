@@ -111,6 +111,14 @@ def _to_long(df, name):
     out.columns = ["date", "ticker", name]
     return out
 
+def compute_market_cap(fundamentals_pit, monthly_close, tickers, month_ends):
+    """Split-adjusted market cap = split-adjusted SharesOutstanding x
+    month-end close. See get_split_factors for why shares need
+    adjusting to match Yahoo's always-split-adjusted close prices."""
+    shares = pivot_metric(fundamentals_pit, "SharesOutstanding").reindex(columns=tickers).replace(0, np.nan)
+    factor_matrix = get_split_factors(tickers, month_ends, shares.columns)
+    adjusted_shares = shares * factor_matrix
+    return adjusted_shares * monthly_close
 
 def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     """Build the value, momentum, quality, low-volatility, and composite
@@ -130,7 +138,6 @@ def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     monthly_vol = get_month_end_values(vol_252, month_ends)
     low_vol_raw = -1 * monthly_vol
 
-    shares = pivot_metric(fundamentals_pit, "SharesOutstanding").reindex(columns=tickers).replace(0, np.nan)
     stockholders_equity = pivot_metric(fundamentals_pit, "StockholdersEquity").reindex(columns=tickers)
     net_income = pivot_metric(fundamentals_pit, "NetIncomeLoss").reindex(columns=tickers)
     assets = pivot_metric(fundamentals_pit, "Assets").reindex(columns=tickers)
@@ -138,9 +145,7 @@ def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     gross_profit = pivot_metric(fundamentals_pit, "GrossProfit").reindex(columns=tickers)
     operating_cash_flow = pivot_metric(fundamentals_pit, "OperatingCashFlow").reindex(columns=tickers)
 
-    factor_matrix = get_split_factors(tickers, month_ends, shares.columns)
-    adjusted_shares = shares * factor_matrix
-    market_cap = adjusted_shares * monthly_close
+    market_cap = compute_market_cap(fundamentals_pit, monthly_close, tickers, month_ends)
 
     book_to_market = stockholders_equity / market_cap
     earnings_yield = net_income / market_cap
@@ -164,7 +169,7 @@ def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     for df, name in [(momentum_score, "momentum"), (quality_score, "quality"),
                       (lowvol_score, "low_vol"), (composite, "composite")]:
         panel = panel.merge(_to_long(df, name), on=["date", "ticker"])
-    return panel
+    return panel, market_cap
 
 
 def main():
@@ -173,11 +178,17 @@ def main():
     fundamentals_pit = load_fundamentals()
     sector_map = load_sector_map()
 
-    scores = compute_factor_scores(membership, prices, fundamentals_pit, sector_map)
+    scores, market_cap = compute_factor_scores(membership, prices, fundamentals_pit, sector_map)
 
-    out_path = DATA_DIR / "processed" / "factor_scores.parquet"
-    scores.to_parquet(out_path, index=False)
-    print(f"Saved {scores.shape} to {out_path}")
+    scores_path = DATA_DIR / "processed" / "factor_scores.parquet"
+    scores.to_parquet(scores_path, index=False)
+    print(f"Saved {scores.shape} to {scores_path}")
+
+    market_cap_long = market_cap.stack().rename("market_cap").reset_index()
+    market_cap_long.columns = ["date", "ticker", "market_cap"]
+    market_cap_path = DATA_DIR / "processed" / "market_cap.parquet"
+    market_cap_long.to_parquet(market_cap_path, index=False)
+    print(f"Saved {market_cap_long.shape} to {market_cap_path}")
 
 
 if __name__ == "__main__":
