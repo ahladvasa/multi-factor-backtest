@@ -171,3 +171,31 @@
   Full results saved to backtest_results.parquet (3840 rows = 192
   months x 20 strategies). Day 6 complete; full performance analytics
   (Sharpe, drawdown, benchmark comparison) come on Day 7.
+
+## Day 7 — [12/14/2026]
+
+- Built tearsheet(returns, benchmark, rf, turnover, gross_returns) in
+  src/factorlab/analytics.py: CAGR, annualized vol, Sharpe, Sortino,
+  max drawdown, Calmar, beta, tracking error, information ratio, hit
+  rate, avg turnover, and annual cost drag, all from one function
+  call. Every component was validated individually in notebook 05
+  before assembling (e.g. cost drag of 0.61%/yr reconciled exactly
+  against turnover x 2 x 10bps x 12).
+- Composite/equal/long-only results: CAGR 11.2% (SPY visibly higher
+  over the same window), Sharpe 0.74, max drawdown -23.2%, Information
+  Ratio -0.40, hit rate 46.9% vs SPY. Underperforms the benchmark on
+  both an absolute and risk-adjusted basis.
+- Quintile return bar chart (the plan's required diagnostic) does NOT
+  show the expected monotonic Q1->Q5 increase: mean next-month return
+  actually trends down from Q1 (1.27%) to Q4 (1.00%), ticking up only
+  slightly at Q5 (1.10%). This matches Day 5's near-zero/slightly
+  negative composite IC (-0.003, t=-0.33) -- an honest, consistent
+  finding across two independent diagnostics, not a fluke.
+- Rolling 36-month Sharpe shows a real regime shift: strong and
+  SPY-tracking through ~2021 (Sharpe 1.5-2.0 in 2015-2019), then
+  degrading sharply from 2022 onward (near zero by 2024-2025), visible
+  as the growth-of-$1 lines diverging. Flagged for deeper
+  investigation in Day 9 (robustness/sub-periods) and Day 11 (regime
+  analysis) -- not yet explained, carried forward as an open question.
+- Day 7 complete: minimum viable project reached (one function call
+  produces a full tearsheet for any of the 20 strategies).
