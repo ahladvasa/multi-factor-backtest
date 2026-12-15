@@ -425,3 +425,48 @@
   point-in-time factor research pipeline with no look-ahead bias, honest
   cost accounting, proper in-sample/holdout separation, and a willingness
   to report a negative result plainly. Day 11 complete.
+
+## Day 12 — [12/15/2026]
+
+- The dashboard can't call any API at runtime (per the plan), which rules
+  out reading the full daily prices.parquet (~100MB, gitignored as "bulk
+  raw data" per the plan's own data-licensing guidance). Added
+  scripts/export_app_data.py to derive a small, committed bundle
+  (app_data/: factor_scores, market_cap, membership, and a monthly
+  return matrix instead of daily prices, plus spy/rf monthly series) --
+  ~6.3MB total, all small derived files, no raw bulk data.
+- Built app.py (Streamlit): sidebar sliders for the four factor weights
+  (custom-weighted composite, built fresh from value/momentum/quality/
+  low_vol sub-scores -- missing a sub-score still propagates to NaN,
+  matching factors.py's original composite definition rather than
+  silently treating it as zero), cost per trade, number of holdings
+  (an actual stock count, not a percentage -- different from Day 9's
+  top-X% framing, to match the plan's "holdings count" wording), and a
+  date range. Backtest always runs over the full 2010-2025 history
+  first, then results are sliced to the selected date range for display
+  -- same reasoning as Day 9's sub-period analysis, so turnover at the
+  start of a narrowed window isn't artificially inflated.
+- Bug found via manual spot-check (comparing the dashboard's tearsheet
+  against known Day 9-11 numbers for the same equal-weighted composite):
+  Sharpe/Sortino/Calmar/Beta/Information Ratio displayed as percentages
+  (e.g. "73.31%" for a Sharpe of 0.73) because the display formatting
+  used a magnitude heuristic (`abs(x) < 10`) instead of checking which
+  metric it actually was. Fixed by formatting explicitly per metric name
+  instead of by value size. The underlying numbers were correct the
+  whole time -- this was a display-only bug, caught precisely because
+  the known-good numbers from six prior days of work gave something
+  concrete to sanity-check against.
+- Deployment detour worth logging: searching GitHub Marketplace directly
+  for "streamlit" surfaced an unrelated, misleadingly-named listing
+  ("Crisis-Alpha-AI-Portfolio-Allocator" under a "Deploy to Streamlit"
+  title) instead of the real app. Avoided installing it. The correct,
+  safe path was to let share.streamlit.io's own "Continue with GitHub"
+  sign-in trigger the authorization redirect -- confirmed legitimate by
+  the "Streamlit by Streamlit" publisher name and the redirect target
+  (https://share.streamlit.io) shown on GitHub's own consent screen.
+  Lesson: for connecting any third-party service to a GitHub repo,
+  initiate from the service's own site and let it redirect to GitHub,
+  rather than searching GitHub's Marketplace independently and picking
+  a result by name.
+- Deployed to Streamlit Community Cloud. Public URL confirmed working on
+  both laptop and phone. Day 12 complete.
