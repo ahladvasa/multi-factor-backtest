@@ -325,3 +325,44 @@
   magnitude (0.44-0.77 depending on holdings/frequency/cost) and
   whether true performance sits nearer the bootstrap CI's low or high
   end.
+
+## Day 10 — [12/15/2026]
+
+- Built a constrained optimizer (notebooks/08_optimizer.ipynb): Ledoit-Wolf
+  shrinkage (sklearn) on 252 trading days of daily returns, then cvxpy
+  maximizes the portfolio's composite score subject to long-only, fully
+  invested, 5% max per stock, sector weights within +/-5% of the
+  cap-weighted benchmark (restricted to that month's eligible, complete-
+  history universe), a 4% annualized tracking-error cap, and a 30%
+  one-way turnover cap (chosen to roughly match the simple strategy's
+  historical turnover, so the comparison is about risk controls, not an
+  arbitrarily tighter trading budget).
+- Two solver issues hit while looping over all 192 months (neither was a
+  bug in the optimization setup itself):
+  1. The default solver (CLARABEL) threw SolverError outright on one
+     month after several "solution may be inaccurate" warnings. Fixed
+     with a solver fallback chain (CLARABEL -> SCS -> ECOS), accepting
+     both "optimal" and "optimal_inaccurate" status.
+  2. Separately, cvxpy's own automatic PSD certification for the
+     tracking-error quad_form (an iterative ARPACK eigenvalue check,
+     not the solve itself) failed to converge on some months' Sigma
+     matrices. Fixed with cp.psd_wrap(Sigma_ann) -- LedoitWolf output is
+     PSD by construction, so skipping cvxpy's fragile auto-check (per
+     the library's own suggested fix) is safe here.
+- Outcome: 180/192 months solved (174 optimal, 6 optimal_inaccurate), 12
+  early months (2010-2011) failed on too few eligible stocks with a
+  complete 252-day price history -- the same early-years data-coverage
+  limitation flagged since Day 2, not a new issue.
+- Compared the optimized portfolio against the simple top-quintile one
+  over the same 180 valid months: optimizer adds a modestly higher
+  Sharpe (0.79 vs. 0.77) and a noticeably better Information Ratio
+  (-0.12 vs. -0.30) and hit rate (51.1% vs. 48.3%), but costs a deeper
+  max drawdown (-26.0% vs. -23.2%) and slightly higher beta/vol --
+  explainable since the tracking-error constraint controls risk
+  *relative to the benchmark*, not absolute risk. Turnover and cost drag
+  came out essentially identical (the turnover cap wasn't meaningfully
+  binding here). Net takeaway: the optimizer's main value-add was
+  risk-discipline (tighter active return) rather than a return boost.
+- Day 10 complete: one comparison table showing what the risk controls
+  cost (deeper drawdown, higher beta/vol) and add (better IR, hit rate,
+  modestly better Sharpe).
