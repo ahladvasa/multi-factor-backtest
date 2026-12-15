@@ -41,10 +41,39 @@ def build_weights(ranked_df, weighting="equal"):
 
     return long_only, long_short
 
-
 def pivot_weights(weight_df, tickers, month_ends):
     """Reshape a long (date, ticker, weight) table into a wide date x
     ticker matrix aligned to the full universe, filling non-holdings
     with 0 (required for the backtest engine's turnover math)."""
     wide = weight_df.pivot(index="date", columns="ticker", values="weight")
     return wide.reindex(index=month_ends, columns=tickers).fillna(0)
+
+
+def build_top_fraction_weights(df, factor_col, pct=0.2, weighting="equal"):
+    """Like build_weights, but selects the top pct of available stocks by
+    factor_col each month (continuous threshold) instead of a fixed
+    quintile -- needed for the "top 10%/20%/30%" sensitivity grid, since
+    20% is the only cutoff a quintile split can express."""
+    out = df.dropna(subset=[factor_col]).copy()
+    out["rank_pct"] = out.groupby("date")[factor_col].rank(pct=True, ascending=True)
+    selected = out[out["rank_pct"] > 1 - pct].copy()
+
+    def _weight_within(group_df):
+        if weighting == "equal":
+            return pd.Series(1.0 / len(group_df), index=group_df.index)
+        cap = group_df["market_cap"]
+        return cap / cap.sum()
+
+    selected["weight"] = selected.groupby("date", group_keys=False).apply(_weight_within)
+    return selected[["date", "ticker", "weight"]]
+
+
+def apply_rebalance_frequency(wide_weights, freq_months=1):
+    """Hold the target weights from every freq_months-th rebalance date
+    constant until the next one, instead of re-targeting every month.
+    Turnover between rebalances is then naturally zero, since
+    compute_turnover compares against an unchanged target."""
+    if freq_months == 1:
+        return wide_weights
+    rebalance_dates = wide_weights.index[::freq_months]
+    return wide_weights.loc[rebalance_dates].reindex(wide_weights.index).ffill()

@@ -273,3 +273,55 @@
   and sector-weight chart done, both with honest interpretation. Two
   bugs found and the more urgent one (market cap) fixed; the long-short
   turnover bug is logged for Day 9.
+
+## Day 9 — [12/15/2026]
+
+- Sub-period split (2010-2014, 2015-2019, 2020; holdout still sealed):
+  performance degrades monotonically on every metric -- Sharpe 1.41 ->
+  0.71 -> 0.43, Information Ratio -0.05 -> -0.39 -> -1.17, hit rate vs.
+  SPY 56.7% -> 46.7% -> 25.0%. Not noise: a steady one-directional trend
+  across three non-overlapping windows. 2020 (COVID volatility, the
+  well-documented factor crash of that year) looks like an acceleration
+  of a decline already underway in 2015-2019, not an isolated shock --
+  consistent with Day 7's flagged 2022-onward regime shift, suggesting
+  the strategy's edge is concentrated early in the sample.
+- Added two generalized portfolio functions (src/factorlab/portfolio.py)
+  to support the sensitivity grid: build_top_fraction_weights (continuous
+  top-pct% selection, since quintiles can only express 20% cutoffs) and
+  apply_rebalance_frequency (freezes target weights between every Nth
+  rebalance instead of retargeting monthly).
+- Sensitivity grid 1 (holdings 10%/20%/30% x cost 5-50bps, monthly
+  rebalance): net Sharpe ranges 0.44-0.76. Top 20% beats both top 10%
+  and top 30% at every cost level -- concentration isn't monotonically
+  better, consistent with Day 7/8's non-monotonic quintile findings.
+- Sensitivity grid 2 (monthly vs. quarterly rebalance x cost 5-50bps,
+  top 20%): quarterly beats monthly at every cost level, and the gap
+  widens with cost (0.01 at 5bps, 0.09 at 50bps) -- the extra monthly
+  turnover was buying nothing and costing something.
+- Net Sharpe stayed positive across all 30 grid cells -- the strategy's
+  basic direction (net positive, after costs) is robust to these
+  choices, even though its magnitude is not (0.44-0.77 range).
+- Bootstrapped the composite/equal/long-only monthly returns 5,000
+  times (i.i.d. resampling, 191 months): Sharpe 0.745 point estimate,
+  95% CI [0.25, 1.28] -- wide, confirming a single-strategy Sharpe isn't
+  tightly pinned down by ~16 years of monthly data. Active return (vs.
+  SPY) -2.74%/yr point estimate, 95% CI [-6.12%, +0.66%] -- almost
+  entirely negative, so we can be fairly confident the strategy has
+  lagged SPY, though the interval's top edge means we can't completely
+  rule out flat/slightly-positive active return either.
+- Counted the trials: at least 44 distinct strategy/parameter
+  combinations run this week (20 from Day 6's factor x weighting x
+  portfolio-type grid, plus 24 from today's two sensitivity grids).
+  Noted (per the plan) that Bailey and Lopez de Prado's deflated Sharpe
+  ratio exists exactly to correct for this -- the more variants tried,
+  the more likely one clears a given Sharpe bar by chance alone, so a
+  headline Sharpe of 0.74-0.77 should be read as optimistic, not a
+  reliable forward estimate. Did not implement DSR itself (out of
+  scope today), but stated the conclusion it would point to.
+- Day 9 complete: what holds up -- net-positive Sharpe everywhere in
+  the grid, quarterly-beats-monthly and top20%-beats-10%/30% as
+  consistent directional findings, and the sub-period decay as a trend
+  not an artifact. What depends on one choice -- the exact Sharpe
+  magnitude (0.44-0.77 depending on holdings/frequency/cost) and
+  whether true performance sits nearer the bootstrap CI's low or high
+  end.
