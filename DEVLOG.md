@@ -366,3 +366,62 @@
 - Day 10 complete: one comparison table showing what the risk controls
   cost (deeper drawdown, higher beta/vol) and add (better IR, hit rate,
   modestly better Sharpe).
+
+## Day 11 — [12/15/2026]
+
+- Locked in "final settings" for the holdout test using only in-sample
+  (2010-2020) evidence, per the holdout protocol decided on Day 1: composite
+  factor, equal-weighted, top 20%, quarterly rebalance, 10bps cost -- the
+  two choices (quarterly > monthly, top20% > 10%/30%) that Day 9's
+  sensitivity grids showed held up consistently.
+- Opened the 2021-2025 holdout for the first time. Sharpe fell from 0.89
+  (in-sample) to 0.49 (holdout); Information Ratio worsened from -0.20 to
+  -0.69; hit rate fell from 50.0% to 43.3%. CAGR fell from 12.6% to 9.6%.
+  Max drawdown and cost drag were essentially unchanged between the two
+  periods, so this is a decay in the signal's edge itself, not a risk-
+  control story. Consistent with (and extending) Day 7's flagged
+  2022-onward regime shift and Day 9's declining sub-period Sharpes.
+  Reported as-is, per the plan's "report it whatever it shows."
+- Regime study with economic reasoning, not just charts:
+  - COVID (Feb-Apr 2020): value crashed hardest in March (-29.2%, vs.
+    -14.4%/-12.1%/-17.7% for momentum/quality/low-vol) -- its tilt toward
+    cyclical, levered "old economy" names that the pandemic hit hardest.
+    Value also rebounded hardest in April (+17.3%), while momentum's
+    rebound was smallest (+11.9%) -- the long-only signature of the
+    academically-documented momentum crash (its 12-1-month lookback was
+    still built on pre-crash winners, exactly the names that lagged the
+    bounce in the hardest-hit, fastest-recovering stocks).
+  - 2022 rate shock (full-year totals): quality -20.9% (worse than SPY's
+    -18.2%), momentum -10.7%, low-vol -8.9%, value -7.1% (best). Ties
+    directly to Day 8's finding that our Quality factor is statistically
+    close to the academic profitability factor (RMW) -- which in 2022's
+    rapid Fed hiking cycle meant exposure to richly-valued, longer-
+    duration cash flows that got hit hardest by rising discount rates.
+    Value benefited from the rotation away from those names plus 2022's
+    energy windfall.
+- Value/momentum correlation check -- a genuine, slightly counterintuitive
+  finding: their raw signals are mildly negatively correlated (-0.12, Day
+  5), but the realized RETURNS of their resulting portfolios are strongly
+  POSITIVELY correlated (0.81), because both remain long-only equity books
+  dominated by the same market beta (~0.9-1.0 each). Score-level
+  diversification doesn't automatically become return-level
+  diversification. Composite volatility (4.04%) is still modestly below
+  the simple average of the four factors' volatilities (4.58%), so there
+  is some benefit, just far smaller than Day 5's score correlation alone
+  would suggest -- and it isn't driven by value/momentum specifically
+  (composite correlates most with momentum alone, 0.95).
+- Compared all four single-factor portfolios against their real ETF
+  counterparts (VLUE/MTUM/QUAL/USMV, 2013/2011 inception): correlations
+  0.92-0.96 across the board, strong validation that the factor
+  construction captures the right exposure. But every one of our
+  factors visibly lags its ETF, with the gap widening from ~2021 onward
+  -- the same window where everything else in this project shows decay.
+  High correlation + widening gap reads as "right exposure, less
+  efficient execution" (narrower universe, simpler optimizer, S&P-500-
+  only coverage) rather than a flawed premise.
+- Wrote a full Discussion section (notebooks/09_holdout_and_regimes.ipynb)
+  synthesizing all of the above. Bottom line: the strategy doesn't look
+  deployable as-is, but the project demonstrates a complete, correctly
+  point-in-time factor research pipeline with no look-ahead bias, honest
+  cost accounting, proper in-sample/holdout separation, and a willingness
+  to report a negative result plainly. Day 11 complete.
