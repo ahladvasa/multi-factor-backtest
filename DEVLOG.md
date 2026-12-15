@@ -199,3 +199,77 @@
   analysis) -- not yet explained, carried forward as an open question.
 - Day 7 complete: minimum viable project reached (one function call
   produces a full tearsheet for any of the 20 strategies).
+
+## Day 8 — [12/15/2026]
+
+- Found and fixed a significant bug in SharesOutstanding (and therefore
+  market cap and the Value factor, both of which divide by it): 24 of
+  577 mapped tickers had impossible share counts in fundamentals_pit.parquet
+  on a handful of filings, apparently from XBRL unit/scale errors --
+  e.g. CB showing 3.4e14 shares (real: ~3e8), and a second, distinct
+  pattern (PKG, off by ~1000x, likely a thousands-scale tag error)
+  that only showed up as an impossible *market cap* ($10T-$17T) rather
+  than an impossible raw share count. Fixed with two sanity filters in
+  compute_market_cap: shares outside (0, 1e11), and a market-cap
+  ceiling at $6e12 (comfortably above the real max in this dataset --
+  NVDA's actual ~$4.9T peak -- and comfortably below PKG's corrupted
+  $10T+ readings).
+- Hit a new variant of the stale-cache gotcha from Day 6: a second
+  back-to-back edit to factors.py wasn't picked up by a plain
+  `python factors.py` run, because __pycache__/factors.cpython-312.pyc
+  wasn't invalidated between the two edits. Confirmed by checking file
+  mtimes (the output parquet's timestamp was older than the latest
+  source edit) and fixed by deleting src/factorlab/__pycache__ before
+  rerunning. Different root cause than Day 6's issue (that one was a
+  live Jupyter kernel's sys.modules cache; this one was an on-disk
+  bytecode cache for a plain script run) but the same lesson: when a
+  fix doesn't seem to take effect, check timestamps before assuming
+  the logic is wrong.
+- Quantified impact: 120 corrupted (date, ticker) rows out of 146,304
+  (0.08%), across 24 tickers. Re-ran factors.py, pytest (3/3 still
+  pass), and the full 20-strategy backtest. Composite/equal/long-only
+  results (the strategy used throughout Day 7) were essentially
+  unchanged (mean net return 0.98%/month, turnover 25.6% -- matching
+  Day 6/7's original numbers almost exactly), confirming the bug had
+  negligible practical effect on equal-weighted analysis. Cap-weighted
+  results did change as expected.
+- Found a second, separate, pre-existing bug while checking the
+  cap-weighted strategies post-rerun: compute_turnover's renormalization
+  (dividing drifted weights by their total) assumes the portfolio's
+  weights sum to ~1, true for long-only books but not for long-short
+  dollar-neutral ones (which sum to ~0). Long-short turnover/net-return
+  numbers are consequently nonsensical (turnover readings over 60,000,
+  "returns" over 1,000,000%). Not introduced by today's market-cap fix
+  -- it was already present in the original Day 6 backtest, just never
+  surfaced, since Day 6/7 only scrutinized the equal/long-only
+  composite strategy. Doesn't affect anything used so far (Day 8 only
+  touches the long-only composite), but needs a real fix before Day 9's
+  sensitivity grids or any other long-short analysis -- logged here so
+  it isn't lost.
+- Fama-French 5 + momentum (UMD) attribution, composite/equal/long-only,
+  Newey-West (HAC, 6 lags) standard errors: R-squared 0.79, alpha
+  -1.17%/yr (t=-0.73, p=0.47, not significant), Mkt-RF beta 0.83
+  (t=9.73), RMW (profitability) beta 0.30 (t=4.34) -- the only other
+  significant loading. The RMW result is the most informative finding
+  of the day: our hand-built Quality factor (gross-profit-to-assets,
+  ROE, -accruals, -leverage) is statistically close to just buying the
+  standard academic profitability factor. Combined with Day 5's weak
+  ICs and Day 7's non-monotonic quintile spread, this is a third
+  independent diagnostic saying the same thing -- the composite mostly
+  re-derives known factor exposures rather than adding distinct alpha.
+- Sector-weight check (portfolio vs. cap-weighted benchmark, averaged
+  over the full sample): most sectors land within 1-3 percentage
+  points of the benchmark, consistent with sector-neutralization
+  working as intended. The clear exception is Financials, underweighted
+  by 11.2pp (1.8% of the portfolio vs. 13.0% of the benchmark) -- likely
+  a structural mismatch in the Quality factor's leverage penalty, which
+  treats high leverage as universally bad even though it's inherent to
+  how banks/insurers operate, not something sector-demeaning can fix.
+  Communication Services is also underweighted (-8.3pp), more likely a
+  data-coverage artifact (GICS only created this sector in 2018; our
+  sector map applies that classification retroactively, and the
+  benchmark's actual weight in it only becomes substantial from ~2016).
+- Day 8 complete: attribution table (alpha, betas, t-stats, R-squared)
+  and sector-weight chart done, both with honest interpretation. Two
+  bugs found and the more urgent one (market cap) fixed; the long-short
+  turnover bug is logged for Day 9.

@@ -115,10 +115,23 @@ def compute_market_cap(fundamentals_pit, monthly_close, tickers, month_ends):
     """Split-adjusted market cap = split-adjusted SharesOutstanding x
     month-end close. See get_split_factors for why shares need
     adjusting to match Yahoo's always-split-adjusted close prices."""
-    shares = pivot_metric(fundamentals_pit, "SharesOutstanding").reindex(columns=tickers).replace(0, np.nan)
+    shares = pivot_metric(fundamentals_pit, "SharesOutstanding").reindex(columns=tickers)
+    # A handful of SEC filings report impossible share counts (likely an
+    # XBRL unit/tag error on that specific filing) -- e.g. CB showing
+    # 3.4e14 shares against a real count near 3e8. No real company has
+    # ever had >100B shares outstanding, so treat anything beyond that
+    # (and any non-positive value) as missing rather than a real figure.
+    shares = shares.where((shares > 0) & (shares < 1e11))
     factor_matrix = get_split_factors(tickers, month_ends, shares.columns)
     adjusted_shares = shares * factor_matrix
-    return adjusted_shares * monthly_close
+    market_cap = adjusted_shares * monthly_close
+    # A second, smaller cluster of bad filings (e.g. PKG, off by ~1000x --
+    # a units/scale error) survives the shares-only filter since their raw
+    # share count is still under 1e11. Caught instead by a market-cap
+    # ceiling: no S&P 500 constituent exceeded ~$5T in 2010-2025 (NVDA's
+    # real peak, ~$4.9T, is the highest actual value in this dataset) --
+    # PKG's corrupted rows show $10T-$17T, several times higher.
+    return market_cap.where(market_cap < 6e12)
 
 def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     """Build the value, momentum, quality, low-volatility, and composite
