@@ -31,7 +31,9 @@ def _build_synthetic_inputs():
         walk = 100 + rng.normal(0, 1, size=len(daily_index)).cumsum()
         price_data[(ticker, "Close")] = walk
     prices = pd.DataFrame(price_data, index=daily_index)
-    prices.columns = pd.MultiIndex.from_tuples(prices.columns, names=["Ticker", "Price"])
+    prices.columns = pd.MultiIndex.from_tuples(
+        prices.columns, names=["Ticker", "Price"]
+    )
 
     month_ends = pd.date_range("2010-01-31", "2012-06-30", freq="ME")
     membership = pd.DataFrame(
@@ -41,12 +43,24 @@ def _build_synthetic_inputs():
 
     fundamentals_rows = []
     base_values = {
-        "TICK1": dict(SharesOutstanding=1_000_000.0, StockholdersEquity=5_000_000.0,
-                       NetIncomeLoss=500_000.0, Assets=10_000_000.0, Liabilities=5_000_000.0,
-                       GrossProfit=2_000_000.0, OperatingCashFlow=600_000.0),
-        "TICK2": dict(SharesOutstanding=2_000_000.0, StockholdersEquity=8_000_000.0,
-                       NetIncomeLoss=300_000.0, Assets=15_000_000.0, Liabilities=9_000_000.0,
-                       GrossProfit=1_500_000.0, OperatingCashFlow=400_000.0),
+        "TICK1": {
+            "SharesOutstanding": 1_000_000.0,
+            "StockholdersEquity": 5_000_000.0,
+            "NetIncomeLoss": 500_000.0,
+            "Assets": 10_000_000.0,
+            "Liabilities": 5_000_000.0,
+            "GrossProfit": 2_000_000.0,
+            "OperatingCashFlow": 600_000.0,
+        },
+        "TICK2": {
+            "SharesOutstanding": 2_000_000.0,
+            "StockholdersEquity": 8_000_000.0,
+            "NetIncomeLoss": 300_000.0,
+            "Assets": 15_000_000.0,
+            "Liabilities": 9_000_000.0,
+            "GrossProfit": 1_500_000.0,
+            "OperatingCashFlow": 400_000.0,
+        },
     }
     for date in month_ends:
         for ticker in tickers:
@@ -64,13 +78,17 @@ def test_factor_scores_unaffected_by_future_data(monkeypatch):
     monkeypatch.setattr(
         factors_module,
         "get_split_factors",
-        lambda tickers, month_ends, columns: pd.DataFrame(1.0, index=month_ends, columns=columns),
+        lambda tickers, month_ends, columns: pd.DataFrame(
+            1.0, index=month_ends, columns=columns
+        ),
     )
 
     membership, prices, fundamentals_pit, sector_map = _build_synthetic_inputs()
     cutoff = pd.Timestamp("2011-06-30")
 
-    scores_before, _ = compute_factor_scores(membership, prices, fundamentals_pit, sector_map)
+    scores_before, _ = compute_factor_scores(
+        membership, prices, fundamentals_pit, sector_map
+    )
 
     perturbed_prices = prices.copy()
     perturbed_prices.loc[perturbed_prices.index > cutoff, :] = 999999.0
@@ -80,12 +98,20 @@ def test_factor_scores_unaffected_by_future_data(monkeypatch):
     numeric_cols = perturbed_fundamentals.columns.difference(["date", "ticker"])
     perturbed_fundamentals.loc[future_rows, numeric_cols] = 999999.0
 
-    scores_after, _ = compute_factor_scores(membership, perturbed_prices, perturbed_fundamentals, sector_map)
+    scores_after, _ = compute_factor_scores(
+        membership, perturbed_prices, perturbed_fundamentals, sector_map
+    )
 
-    before = (scores_before[scores_before["date"] <= cutoff]
-              .sort_values(["date", "ticker"]).reset_index(drop=True))
-    after = (scores_after[scores_after["date"] <= cutoff]
-             .sort_values(["date", "ticker"]).reset_index(drop=True))
+    before = (
+        scores_before[scores_before["date"] <= cutoff]
+        .sort_values(["date", "ticker"])
+        .reset_index(drop=True)
+    )
+    after = (
+        scores_after[scores_after["date"] <= cutoff]
+        .sort_values(["date", "ticker"])
+        .reset_index(drop=True)
+    )
 
     pd.testing.assert_frame_equal(before, after)
     assert before.drop(columns=["date", "ticker"]).notna().any().any()

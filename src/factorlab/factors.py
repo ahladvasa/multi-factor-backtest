@@ -11,19 +11,19 @@ import yfinance as yf
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
-def load_membership():
+def load_membership() -> pd.DataFrame:
     return pd.read_parquet(DATA_DIR / "processed" / "membership.parquet")
 
 
-def load_prices():
+def load_prices() -> pd.DataFrame:
     return pd.read_parquet(DATA_DIR / "processed" / "prices.parquet")
 
 
-def load_fundamentals():
+def load_fundamentals() -> pd.DataFrame:
     return pd.read_parquet(DATA_DIR / "processed" / "fundamentals_pit.parquet")
 
 
-def load_sector_map():
+def load_sector_map() -> pd.DataFrame:
     path = DATA_DIR / "processed" / "sector_map.parquet"
     if path.exists():
         return pd.read_parquet(path)
@@ -40,11 +40,13 @@ def load_sector_map():
     return sector_map
 
 
-def pivot_metric(df, col):
+def pivot_metric(df: pd.DataFrame, col: str) -> pd.DataFrame:
     return df.pivot(index="date", columns="ticker", values=col)
 
 
-def get_month_end_values(series_df, month_ends):
+def get_month_end_values(
+    series_df: pd.DataFrame, month_ends: pd.DatetimeIndex
+) -> pd.DataFrame:
     """Align a daily-indexed wide DataFrame onto month-ends, using only the
     last known value at or before each month-end (point-in-time, no
     look-ahead)."""
@@ -52,7 +54,9 @@ def get_month_end_values(series_df, month_ends):
     return series_df.reindex(all_dates).ffill().reindex(month_ends)
 
 
-def get_split_factors(tickers, month_ends, columns):
+def get_split_factors(
+    tickers: list[str], month_ends: pd.DatetimeIndex, columns: pd.Index
+) -> pd.DataFrame:
     """For each ticker/month-end, the cumulative product of every stock-split
     ratio that occurs AFTER that date -- the retroactive adjustment Yahoo's
     close prices already bake in. Used to scale SEC shares-outstanding onto
@@ -63,7 +67,7 @@ def get_split_factors(tickers, month_ends, columns):
     for t in tickers:
         try:
             s = yf.Ticker(t).splits
-        except Exception:
+        except Exception:  # noqa: BLE001, S112 -- any failure here means "skip this ticker," not a bug to narrow
             continue
         if s is None or s.empty:
             continue
@@ -88,7 +92,12 @@ def get_split_factors(tickers, month_ends, columns):
     return factor_matrix
 
 
-def process_signal(df, sector_lookup, lower=0.01, upper=0.99):
+def process_signal(
+    df: pd.DataFrame,
+    sector_lookup: pd.Series,
+    lower: float = 0.01,
+    upper: float = 0.99,
+) -> pd.DataFrame:
     """Winsorize at [lower, upper], z-score across stocks each month, then
     subtract the sector mean (sector-neutral). Applied identically to every
     raw factor signal, per the project plan."""
@@ -106,16 +115,24 @@ def process_signal(df, sector_lookup, lower=0.01, upper=0.99):
     return out
 
 
-def _to_long(df, name):
+def _to_long(df: pd.DataFrame, name: str) -> pd.DataFrame:
     out = df.stack().rename(name).reset_index()
     out.columns = ["date", "ticker", name]
     return out
 
-def compute_market_cap(fundamentals_pit, monthly_close, tickers, month_ends):
+
+def compute_market_cap(
+    fundamentals_pit: pd.DataFrame,
+    monthly_close: pd.DataFrame,
+    tickers: list[str],
+    month_ends: pd.DatetimeIndex,
+) -> pd.DataFrame:
     """Split-adjusted market cap = split-adjusted SharesOutstanding x
     month-end close. See get_split_factors for why shares need
     adjusting to match Yahoo's always-split-adjusted close prices."""
-    shares = pivot_metric(fundamentals_pit, "SharesOutstanding").reindex(columns=tickers)
+    shares = pivot_metric(fundamentals_pit, "SharesOutstanding").reindex(
+        columns=tickers
+    )
     # A handful of SEC filings report impossible share counts (likely an
     # XBRL unit/tag error on that specific filing) -- e.g. CB showing
     # 3.4e14 shares against a real count near 3e8. No real company has
@@ -133,7 +150,13 @@ def compute_market_cap(fundamentals_pit, monthly_close, tickers, month_ends):
     # PKG's corrupted rows show $10T-$17T, several times higher.
     return market_cap.where(market_cap < 6e12)
 
-def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
+
+def compute_factor_scores(
+    membership: pd.DataFrame,
+    prices: pd.DataFrame,
+    fundamentals_pit: pd.DataFrame,
+    sector_map: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Build the value, momentum, quality, low-volatility, and composite
     factor scores panel. Every score at month-end t uses only data dated
     on or before t (point-in-time, no look-ahead)."""
@@ -151,14 +174,24 @@ def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     monthly_vol = get_month_end_values(vol_252, month_ends)
     low_vol_raw = -1 * monthly_vol
 
-    stockholders_equity = pivot_metric(fundamentals_pit, "StockholdersEquity").reindex(columns=tickers)
-    net_income = pivot_metric(fundamentals_pit, "NetIncomeLoss").reindex(columns=tickers)
+    stockholders_equity = pivot_metric(fundamentals_pit, "StockholdersEquity").reindex(
+        columns=tickers
+    )
+    net_income = pivot_metric(fundamentals_pit, "NetIncomeLoss").reindex(
+        columns=tickers
+    )
     assets = pivot_metric(fundamentals_pit, "Assets").reindex(columns=tickers)
     liabilities = pivot_metric(fundamentals_pit, "Liabilities").reindex(columns=tickers)
-    gross_profit = pivot_metric(fundamentals_pit, "GrossProfit").reindex(columns=tickers)
-    operating_cash_flow = pivot_metric(fundamentals_pit, "OperatingCashFlow").reindex(columns=tickers)
+    gross_profit = pivot_metric(fundamentals_pit, "GrossProfit").reindex(
+        columns=tickers
+    )
+    operating_cash_flow = pivot_metric(fundamentals_pit, "OperatingCashFlow").reindex(
+        columns=tickers
+    )
 
-    market_cap = compute_market_cap(fundamentals_pit, monthly_close, tickers, month_ends)
+    market_cap = compute_market_cap(
+        fundamentals_pit, monthly_close, tickers, month_ends
+    )
 
     book_to_market = stockholders_equity / market_cap
     earnings_yield = net_income / market_cap
@@ -167,31 +200,41 @@ def compute_factor_scores(membership, prices, fundamentals_pit, sector_map):
     accruals = (net_income - operating_cash_flow) / assets
     leverage = liabilities / assets
 
-    value_score = (process_signal(book_to_market, sector_lookup)
-                   + process_signal(earnings_yield, sector_lookup)) / 2
-    quality_score = (process_signal(gross_profit_to_assets, sector_lookup)
-                      + process_signal(roe, sector_lookup)
-                      + process_signal(-accruals, sector_lookup)
-                      + process_signal(-leverage, sector_lookup)) / 4
+    value_score = (
+        process_signal(book_to_market, sector_lookup)
+        + process_signal(earnings_yield, sector_lookup)
+    ) / 2
+    quality_score = (
+        process_signal(gross_profit_to_assets, sector_lookup)
+        + process_signal(roe, sector_lookup)
+        + process_signal(-accruals, sector_lookup)
+        + process_signal(-leverage, sector_lookup)
+    ) / 4
     momentum_score = process_signal(momentum_raw, sector_lookup)
     lowvol_score = process_signal(low_vol_raw, sector_lookup)
 
     composite = (value_score + momentum_score + quality_score + lowvol_score) / 4
 
     panel = _to_long(value_score, "value")
-    for df, name in [(momentum_score, "momentum"), (quality_score, "quality"),
-                      (lowvol_score, "low_vol"), (composite, "composite")]:
+    for df, name in [
+        (momentum_score, "momentum"),
+        (quality_score, "quality"),
+        (lowvol_score, "low_vol"),
+        (composite, "composite"),
+    ]:
         panel = panel.merge(_to_long(df, name), on=["date", "ticker"])
     return panel, market_cap
 
 
-def main():
+def main() -> None:
     membership = load_membership()
     prices = load_prices()
     fundamentals_pit = load_fundamentals()
     sector_map = load_sector_map()
 
-    scores, market_cap = compute_factor_scores(membership, prices, fundamentals_pit, sector_map)
+    scores, market_cap = compute_factor_scores(
+        membership, prices, fundamentals_pit, sector_map
+    )
 
     scores_path = DATA_DIR / "processed" / "factor_scores.parquet"
     scores.to_parquet(scores_path, index=False)

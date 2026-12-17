@@ -13,6 +13,7 @@ matplotlib
 plotly
 streamlit
 pytest
+pyyaml
 jupyter
 ipykernel
 ruff

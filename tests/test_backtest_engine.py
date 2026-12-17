@@ -14,16 +14,23 @@ def test_toy_three_stock_backtest():
         index=toy_dates,
     )
     returns = pd.DataFrame(
-        {"X": [np.nan, 0.10, 0.20], "Y": [np.nan, -0.10, 0.05], "Z": [np.nan, 0.00, 0.00]},
+        {
+            "X": [np.nan, 0.10, 0.20],
+            "Y": [np.nan, -0.10, 0.05],
+            "Z": [np.nan, 0.00, 0.00],
+        },
         index=toy_dates,
     )
 
     result = run_backtest(weights, returns, cost_bps=10)
 
-    expected = pd.DataFrame({
-        "gross_return": [0.0, 0.0, 0.125],
-        "net_return": [0.0, -0.001, 0.1249],
-        "turnover": [0.5, 0.05, 0.466667],
-    }, index=toy_dates)
+    expected = pd.DataFrame(
+        {
+            "gross_return": [0.0, 0.0, 0.125],
+            "net_return": [0.0, -0.001, 0.1249],
+            "turnover": [0.5, 0.05, 0.466667],
+        },
+        index=toy_dates,
+    )
 
     pd.testing.assert_frame_equal(result, expected, atol=1e-6)

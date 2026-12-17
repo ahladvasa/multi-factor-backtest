@@ -470,3 +470,68 @@
   a result by name.
 - Deployed to Streamlit Community Cloud. Public URL confirmed working on
   both laptop and phone. Day 12 complete.
+ 
+## Day 13 — [12/17/2026]
+
+- Added a GitHub Actions CI workflow (`.github/workflows/tests.yml`,
+  runs `pytest` on every push/PR to main) and fixed `config.yaml`,
+  which still said `rebalance: monthly` despite Day 9/11 validating
+  quarterly as the better setting.
+- Built a single reproducible entry point, `src/factorlab/run.py`
+  (`python -m factorlab.run --config config.yaml`), driven entirely by
+  config.yaml. Deliberately scoped to assume the raw processed parquet
+  files already exist: checked `factors.py`'s loaders directly, and
+  only `load_sector_map` has a live-fetch fallback, so reproducing
+  Days 1-3's raw data acquisition from scratch was out of scope for a
+  polish day; documented in the README instead.
+- Hit `ModuleNotFoundError: No module named 'factorlab'` running the
+  new entry point -- `factorlab` was never installed as an actual
+  package, only reachable via notebook `sys.path` hacks and pytest's
+  own `pythonpath` setting. Fixed properly with `pyproject.toml` (src
+  layout) + `pip install -e .`, rather than a fragile PYTHONPATH
+  workaround -- permanently fixes imports everywhere, not just for
+  this command.
+- First full pipeline run succeeded end-to-end: CAGR 11.68%, Sharpe
+  0.76, Max Drawdown -22.04%, Information Ratio -0.34 (full
+  2010-2025 sample, final spec). Recomputing the same tearsheet split
+  by in-sample/holdout and gross/net confirmed Day 11's numbers
+  exactly (in-sample Sharpe 0.89 -> holdout 0.49) and added the
+  missing gross-side comparison: gross-net gap is small in both
+  periods (~0.4-0.5pp CAGR), confirming costs aren't what separates
+  this strategy from the benchmark -- the signal itself decayed.
+- Built the one-page PDF tearsheet (`scripts/make_tearsheet_pdf.py` ->
+  `reports/tearsheet.pdf`): stats table, growth-of-$1, drawdown, and
+  three takeaways written directly from the computed stats so they
+  can't drift out of sync with the numbers. Also built
+  `scripts/make_readme_chart.py` for a standalone log-scale
+  growth-of-$1 PNG to embed in the README.
+- Wrote `REPORT.md`, the full investment-committee-memo write-up
+  (executive summary through a recommendation), synthesized entirely
+  from this DEVLOG plus the in-sample/holdout/gross/net numbers above
+  -- no new analysis. Bottom line: wouldn't recommend allocating
+  capital to this strategy as-is (negative IR in both periods,
+  insignificant alpha after FF5+momentum controls, decaying edge), but
+  the project demonstrates a complete, honestly-reported, point-in-time
+  research pipeline.
+- Rewrote `README.md` in the plan's prescribed order: headline result,
+  growth chart + badges (tests/dashboard/report/tearsheet), headline
+  stats table, methodology bullets, reproduction steps (one-time data
+  notebooks + three commands), repo structure, limitations, dashboard
+  link.
+- Deleted two empty, never-used stub files left over from Day 1's
+  planned layout (`src/factorlab/data.py`, `src/factorlab/plots.py` --
+  0 lines each; data loading and plotting both ended up living
+  elsewhere).
+- Added type hints to every public function across `factors.py` (12),
+  `portfolio.py` (5), `backtest.py` (2), and `analytics.py` (1) --
+  pure annotations, no logic changes. Ran `ruff format` + `ruff check
+  --fix --unsafe-fixes` across `src/`, `tests/`, and `scripts/`;
+  reviewed every suggested diff before accepting (import sorting,
+  `dict()` -> `{}` literals, wrapping concatenated f-strings in
+  parens -- none changed behavior). Left one intentional broad
+  `except Exception: continue` in `get_split_factors` with an
+  explicit `# noqa` comment explaining why, rather than narrowing it
+  or silencing it without explanation.
+- All 3 pytest tests still pass after every change. Day 13 complete:
+  someone cloning the repo can now reproduce the full result from the
+  README alone.

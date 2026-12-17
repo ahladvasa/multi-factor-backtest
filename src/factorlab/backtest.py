@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 
-def compute_turnover(weights, returns):
+def compute_turnover(weights: pd.DataFrame, returns: pd.DataFrame) -> pd.Series:
     """Turnover at date t: how much of the portfolio had to be traded to
     move from the prior rebalance's DRIFTED weights to the new target
     weights at t. 'Drifted' means the prior weights grown by realized
@@ -20,7 +20,9 @@ def compute_turnover(weights, returns):
     return turnover
 
 
-def run_backtest(weights, returns, cost_bps=10):
+def run_backtest(
+    weights: pd.DataFrame, returns: pd.DataFrame, cost_bps: float = 10
+) -> pd.DataFrame:
     """weights: target weights decided at date t (one row per rebalance
     date). returns: ordinary period return realized ending at date t.
     Weights are shifted forward one period before being multiplied by
@@ -37,8 +39,10 @@ def run_backtest(weights, returns, cost_bps=10):
     # NEXT holding period, not the one that just ended.
     net_return = gross_return - cost.shift(1).fillna(0)
 
-    return pd.DataFrame({
-        "gross_return": gross_return,
-        "net_return": net_return,
-        "turnover": turnover,
-    })
+    return pd.DataFrame(
+        {
+            "gross_return": gross_return,
+            "net_return": net_return,
+            "turnover": turnover,
+        }
+    )

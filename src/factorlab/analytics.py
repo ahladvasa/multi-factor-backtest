@@ -6,7 +6,13 @@ import numpy as np
 import pandas as pd
 
 
-def tearsheet(returns, benchmark, rf, turnover=None, gross_returns=None):
+def tearsheet(
+    returns: pd.Series,
+    benchmark: pd.Series,
+    rf: pd.Series,
+    turnover: pd.Series | None = None,
+    gross_returns: pd.Series | None = None,
+) -> pd.Series:
     """One-call performance summary for a monthly return series.
 
     returns, benchmark, rf: monthly series aligned to the same

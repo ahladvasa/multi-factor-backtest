@@ -1,0 +1,12 @@
+[project]
+name = "factorlab"
+version = "0.1.0"
+description = "Point-in-time multi-factor equity strategy and backtest on the S&P 500 (2010-2025)."
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
