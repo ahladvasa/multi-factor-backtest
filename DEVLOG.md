@@ -535,3 +535,23 @@
 - All 3 pytest tests still pass after every change. Day 13 complete:
   someone cloning the repo can now reproduce the full result from the
   README alone.
+  
+## Day 14 — [12/17/2026]
+
+- Cloned the repo fresh into a sibling folder, set up a brand-new venv,
+  and ran the Day 1-3 data notebooks with "Run All" (not cell-by-cell
+  by hand) to genuinely test "reproduce from the README alone."
+- Caught a real latent bug this way: `02_fundamentals_pit.ipynb`'s
+  CIK-mapping cell used the variable `mapped` before the line that
+  defined it, further down the same cell. Only ever worked originally
+  because cells were run out of order by hand on Day 3, leaving
+  `mapped` already in memory -- a clean top-to-bottom "Run All" was
+  what finally exposed it. Fixed the ordering, and removed a harmless
+  duplicated save/print block left in the same cell.
+- Re-ran the fixed notebook, then `python -m factorlab.run --config
+  config.yaml` and `pytest`, in the fresh clone. Results matched the
+  original run almost exactly (CAGR 11.77% vs. 11.68%, Sharpe 0.77 vs.
+  0.76, Max Drawdown -22.04% identical) -- the small drift reflects a
+  day of new live data, not a reproducibility problem. All 3 tests
+  passed. Confirms Day 13's "done when" criterion for real: a fresh
+  clone, following only the README, reproduces the project end to end.
