@@ -31,6 +31,10 @@ Final spec: composite factor (equal-weighted value/momentum/quality/low-vol), to
 - **Costs:** turnover × 2 × 10bps, charged against the next holding period, validated against a hand-computed toy example (`tests/test_backtest_engine.py`).
 - **Holdout discipline:** final settings chosen on 2010–2020 only; 2021–2025 opened once, reported as-is.
 
+## A note on AI use
+
+This project was built in close collaboration with Claude (Anthropic's AI assistant) — used heavily for both the coding (package structure, debugging, test design, CI setup) and parts of the financial analysis (interpreting diagnostics, drafting the report). Every step was executed and verified by me personally, but there may be inherent limitations baked into the research that have gone unnoticed by me and by Claude's AI assistant. Exploring how AI can facilitate portfolio research, and what that implies for investment management going forward, was one of this project's explicit goals — see the dedicated discussion in [REPORT.md](REPORT.md).
+
 ## Reproducing the results
 
 The raw price/fundamentals/membership data (gitignored, several hundred MB) is not committed to this repo, per the project's own data-licensing policy. Reproducing from a fresh clone is a one-time data pull followed by three commands.
