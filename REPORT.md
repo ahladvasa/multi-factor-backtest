@@ -1,6 +1,6 @@
 # Multi-Factor S&P 500 Strategy — Research Report
 
-**Author:** Ahlad Sarma · **Period covered:** January 2010 – December 2025 · **Repo:** [multi-factor-backtest](https://github.com/ahladvasa/multi-factor-backtest)
+**Author:** Ahlad Vasa · **Period covered:** January 2010 – December 2025 · **Repo:** [multi-factor-backtest](https://github.com/ahladvasa/multi-factor-backtest)
 
 ---
 
